@@ -1,0 +1,314 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "originalUriBaseIds": {
+        "%SRCROOT%": {
+          "index": -1,
+          "uri": "file:///checkout/"
+        }
+      },
+      "addresses": [],
+      "columnKind": "utf16CodeUnits",
+      "graphs": [],
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "notificationConfigurationOverrides": [],
+          "ruleConfigurationOverrides": [],
+          "toolConfigurationNotifications": [],
+          "toolExecutionNotifications": []
+        }
+      ],
+      "language": "en-US",
+      "logicalLocations": [],
+      "newlineSequences": [
+        "\r\n",
+        "\r",
+        "\n"
+      ],
+      "policies": [],
+      "redactionTokens": [],
+      "results": [
+        {
+          "attachments": [],
+          "codeFlows": [],
+          "fixes": [],
+          "graphTraversals": [],
+          "graphs": [],
+          "kind": "fail",
+          "level": "warning",
+          "locations": [
+            {
+              "annotations": [],
+              "id": -1,
+              "logicalLocations": [],
+              "physicalLocation": {
+                "artifactLocation": {
+                  "index": -1,
+                  "uri": "a.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "byteOffset": -1,
+                  "charOffset": -1,
+                  "startLine": 1
+                }
+              },
+              "relationships": []
+            }
+          ],
+          "message": {
+            "arguments": [],
+            "text": "alpha hit"
+          },
+          "rank": -1,
+          "relatedLocations": [],
+          "ruleId": "r.alpha",
+          "ruleIndex": 0,
+          "stacks": [],
+          "taxa": []
+        },
+        {
+          "attachments": [],
+          "codeFlows": [],
+          "fixes": [],
+          "graphTraversals": [],
+          "graphs": [],
+          "kind": "fail",
+          "level": "note",
+          "locations": [
+            {
+              "annotations": [],
+              "id": -1,
+              "logicalLocations": [],
+              "physicalLocation": {
+                "artifactLocation": {
+                  "index": -1,
+                  "uri": "a.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "byteOffset": -1,
+                  "charOffset": -1,
+                  "startLine": 2
+                }
+              },
+              "relationships": []
+            }
+          ],
+          "message": {
+            "arguments": [],
+            "text": "help uri only"
+          },
+          "rank": -1,
+          "relatedLocations": [],
+          "ruleId": "r.helpuri",
+          "ruleIndex": 2,
+          "stacks": [],
+          "taxa": []
+        },
+        {
+          "attachments": [],
+          "codeFlows": [],
+          "fixes": [],
+          "graphTraversals": [],
+          "graphs": [],
+          "kind": "fail",
+          "level": "note",
+          "locations": [
+            {
+              "annotations": [],
+              "id": -1,
+              "logicalLocations": [],
+              "physicalLocation": {
+                "artifactLocation": {
+                  "index": -1,
+                  "uri": "a.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "byteOffset": -1,
+                  "charOffset": -1,
+                  "startLine": 3
+                }
+              },
+              "relationships": []
+            }
+          ],
+          "message": {
+            "arguments": [],
+            "text": "no metadata"
+          },
+          "rank": -1,
+          "relatedLocations": [],
+          "ruleId": "undeclared",
+          "ruleIndex": 5,
+          "stacks": [],
+          "taxa": []
+        },
+        {
+          "attachments": [],
+          "codeFlows": [],
+          "fixes": [],
+          "graphTraversals": [],
+          "graphs": [],
+          "kind": "fail",
+          "level": "error",
+          "locations": [
+            {
+              "annotations": [],
+              "id": -1,
+              "logicalLocations": [],
+              "physicalLocation": {
+                "artifactLocation": {
+                  "index": -1,
+                  "uri": "b.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "byteOffset": -1,
+                  "charOffset": -1,
+                  "endColumn": 9,
+                  "endLine": 10,
+                  "startColumn": 2,
+                  "startLine": 10
+                }
+              },
+              "relationships": []
+            }
+          ],
+          "message": {
+            "arguments": [],
+            "text": "beta hit"
+          },
+          "rank": -1,
+          "relatedLocations": [],
+          "ruleId": "r.beta",
+          "ruleIndex": 1,
+          "stacks": [],
+          "taxa": []
+        },
+        {
+          "attachments": [],
+          "codeFlows": [],
+          "fixes": [],
+          "graphTraversals": [],
+          "graphs": [],
+          "kind": "fail",
+          "level": "none",
+          "locations": [
+            {
+              "annotations": [],
+              "id": -1,
+              "logicalLocations": [],
+              "physicalLocation": {
+                "artifactLocation": {
+                  "index": -1,
+                  "uri": "c.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "byteOffset": -1,
+                  "charOffset": -1,
+                  "startColumn": 1,
+                  "startLine": 7
+                }
+              },
+              "relationships": []
+            }
+          ],
+          "message": {
+            "arguments": [],
+            "text": "name only"
+          },
+          "rank": -1,
+          "relatedLocations": [],
+          "ruleId": "r.nameonly",
+          "ruleIndex": 3,
+          "stacks": [],
+          "taxa": []
+        }
+      ],
+      "runAggregates": [],
+      "taxonomies": [],
+      "threadFlowLocations": [],
+      "tool": {
+        "driver": {
+          "contents": [
+            "localizedData",
+            "nonLocalizedData"
+          ],
+          "informationUri": "https://example.com/linter?a=1\u0026b=2",
+          "isComprehensive": false,
+          "language": "en-US",
+          "locations": [],
+          "name": "full-linter",
+          "notifications": [],
+          "rules": [
+            {
+              "help": {
+                "text": "Long help for alpha"
+              },
+              "helpUri": "https://example.com/rules/alpha",
+              "id": "r.alpha",
+              "name": "Alpha",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Short alpha"
+              }
+            },
+            {
+              "help": {
+                "text": "Help beta"
+              },
+              "helpUri": "https://example.com/rules/beta",
+              "id": "r.beta",
+              "name": "Beta",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Short beta"
+              }
+            },
+            {
+              "helpUri": "https://example.com/h",
+              "id": "r.helpuri",
+              "relationships": []
+            },
+            {
+              "id": "r.nameonly",
+              "name": "NameOnly",
+              "relationships": []
+            },
+            {
+              "help": {
+                "text": "x"
+              },
+              "helpUri": "https://example.com/u",
+              "id": "r.unused",
+              "name": "Unused",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Never fires"
+              }
+            },
+            {
+              "id": "undeclared",
+              "relationships": []
+            }
+          ],
+          "supportedTaxonomies": [],
+          "taxa": [],
+          "version": "1.2.3"
+        },
+        "extensions": []
+      },
+      "translations": [],
+      "versionControlProvenance": [],
+      "webRequests": [],
+      "webResponses": []
+    }
+  ],
+  "properties": {}
+}

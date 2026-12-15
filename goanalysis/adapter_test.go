@@ -1,10 +1,12 @@
 package goanalysis
 
 import (
+	"bytes"
 	"go/token"
 	"testing"
 
 	sarif "github.com/albertocavalcante/sarif-go"
+	"github.com/albertocavalcante/sarif-go/validate"
 	"golang.org/x/tools/go/analysis"
 )
 
@@ -26,7 +28,11 @@ func TestNativeDiagnostic(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := r.Validate(); err != nil {
+	var out bytes.Buffer
+	if err := sarif.Write(&out, r); err != nil {
+		t.Fatal(err)
+	}
+	if err := validate.Log(out.Bytes()); err != nil {
 		t.Fatal(err)
 	}
 	d.Pos = token.NoPos
@@ -51,7 +57,7 @@ func TestOrderedInsertions(t *testing.T) {
 		t.Fatal(err)
 	}
 	edits := r.Runs[0].Results[0].Fixes[0].ArtifactChanges[0].Replacements
-	if len(edits) != 1 || *edits[0].InsertedContent.Text != "// first\n// second\n" {
+	if len(edits) != 1 || edits[0].InsertedContent.Text != "// first\n// second\n" {
 		t.Fatalf("lost native insertion ordering: %+v", edits)
 	}
 }

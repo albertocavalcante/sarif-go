@@ -1,17 +1,19 @@
 # sarif-go
 
-A small SARIF 2.1.0 producer for linters and analyzers. It uses
-`owenrumney/go-sarif/v3` for the format models and keeps analyzer execution and
-filesystem IO outside the core.
+A small SARIF 2.1.0 producer for linters and analyzers. It has its own compact
+model of the SARIF subset it emits (`sarif.Log` and related types), needs only the
+standard library, and keeps analyzer execution and
+filesystem IO outside the core. Programs that only produce SARIF do not link a
+JSON Schema validator or `net/http`.
 
 ```go
 root, err := sarif.RootURI(checkoutRoot) // absolute native checkout path
 if err != nil { return err }
-report, err := sarif.Build(sarif.Tool{Name: "my-linter", RootURI: root},
+log, err := sarif.Build(sarif.Tool{Name: "my-linter", RootURI: root},
     []sarif.Finding{{RuleID: "unused", Path: "src/main.go", Line: 2,
         Level: "warning", Message: "Unused declaration"}}, nil)
 if err != nil { return err }
-return sarif.Write(output, report)
+return sarif.Write(output, log)
 ```
 
 Import `github.com/albertocavalcante/sarif-go` (package `sarif`). Core features:
@@ -21,6 +23,8 @@ Import `github.com/albertocavalcante/sarif-go` (package `sarif`). Core features:
 - Explicit execution failures as notifications and unsuccessful invocations.
 - Source snapshots indexed by UTF-8 byte offset, exported as UTF-16 columns.
 - A separate `goanalysis` adapter for native `analysis.Diagnostic` values.
+- A separate, opt-in `validate` package that checks serialized output against
+  the official SARIF 2.1.0 schema.
 
 Lines and columns are one-based; columns count UTF-16 code units. Region ends
 are exclusive. Unknown columns and extents remain zero. Suggested edits require
@@ -31,9 +35,26 @@ must resolve user paths against their working directory before making them
 relative to the checkout root.
 
 `Build` does not run analyzers, upload reports, or decide whether findings fail
-CI. Those policies belong to the caller. `Write` propagates IO errors. Call
-`report.Validate()` when schema validation is needed, independently of writing.
+CI. Those policies belong to the caller. `Write` propagates IO errors. To validate
+output against the schema, pass the bytes to `validate.Log` from
+`github.com/albertocavalcante/sarif-go/validate`; only that package imports a
+JSON Schema library.
 Report identity uses each analyzer's stable rule IDs; no fingerprint is invented.
+
+## Compatibility
+
+v0.2 changes the output and the API relative to v0.1:
+
+- `Build` returns `*sarif.Log` and `Write` takes `*sarif.Log`; the type is no
+  longer `go-sarif`'s `Report`, and `Report.Validate()` is replaced by
+  `validate.Log`.
+- Properties equal to a SARIF 2.1.0 default are omitted (`index`, `byteOffset`,
+  `charOffset`, `id` and `rank` of `-1`, `kind: "fail"`, `language: "en-US"`,
+  `isComprehensive: false`, default `contents`, and empty arrays). Required
+  properties, including `executionSuccessful: false`, `ruleIndex: 0` and an
+  empty `results` array, are still written. The documents are semantically
+  equal; `testdata/README.md` describes the evidence.
+- Text is written without HTML escaping (`<` rather than `\u003c`).
 
 Go 1.25 or later. Development checks:
 
