@@ -62,22 +62,34 @@ func TestGolden(t *testing.T) {
 func defaultValue(key string, value any) bool {
 	switch key {
 	case "index", "byteOffset", "charOffset", "id", "rank":
-		n, ok := value.(float64)
-		return ok && n == -1
+		if n, ok := value.(float64); ok && n == -1 {
+			return true
+		}
 	case "kind":
-		return value == "fail"
+		if value == "fail" {
+			return true
+		}
 	case "language":
-		return value == "en-US"
+		if value == "en-US" {
+			return true
+		}
 	case "isComprehensive":
-		return value == false
+		if value == false {
+			return true
+		}
 	case "contents":
-		return reflect.DeepEqual(value, []any{"localizedData", "nonLocalizedData"})
+		if reflect.DeepEqual(value, []any{"localizedData", "nonLocalizedData"}) {
+			return true
+		}
 	case "properties":
-		m, ok := value.(map[string]any)
-		return ok && len(m) == 0
+		if m, ok := value.(map[string]any); ok && len(m) == 0 {
+			return true
+		}
 	}
+	// Like jq, a named key that is not at its default still drops an empty
+	// array, except for the always-serialized results and rules.
 	a, ok := value.([]any)
-	return ok && len(a) == 0 && key != "results"
+	return ok && len(a) == 0 && key != "results" && key != "rules"
 }
 
 func normalize(value any) any {
@@ -144,7 +156,7 @@ func TestNoDefaultNoise(t *testing.T) {
 
 func TestRequiredPropertiesSurvive(t *testing.T) {
 	out := string(render(t, oracleCase{tool: Tool{Name: "t", RootURI: "file:///r/"}, failures: []string{"x"}}))
-	for _, want := range []string{`"executionSuccessful": false`, `"results": []`, `"version": "2.1.0"`, `"name": "t"`} {
+	for _, want := range []string{`"executionSuccessful": false`, `"results": []`, `"rules": []`, `"version": "2.1.0"`, `"name": "t"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %s in %s", want, out)
 		}

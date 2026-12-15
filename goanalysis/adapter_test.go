@@ -2,6 +2,7 @@ package goanalysis
 
 import (
 	"bytes"
+	"encoding/json"
 	"go/token"
 	"testing"
 
@@ -56,7 +57,27 @@ func TestOrderedInsertions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	edits := r.Runs[0].Results[0].Fixes[0].ArtifactChanges[0].Replacements
+	data, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Runs []struct {
+			Results []struct {
+				Fixes []struct {
+					ArtifactChanges []struct {
+						Replacements []struct {
+							InsertedContent struct{ Text string }
+						}
+					}
+				}
+			}
+		}
+	}
+	if err := json.Unmarshal(data, &doc); err != nil {
+		t.Fatal(err)
+	}
+	edits := doc.Runs[0].Results[0].Fixes[0].ArtifactChanges[0].Replacements
 	if len(edits) != 1 || edits[0].InsertedContent.Text != "// first\n// second\n" {
 		t.Fatalf("lost native insertion ordering: %+v", edits)
 	}

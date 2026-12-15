@@ -57,18 +57,18 @@ type Edit struct {
 
 // Build constructs one run without IO or mutating the caller's findings.
 // Failures are tool execution failures, distinct from source findings.
-func Build(tool Tool, findings []Finding, failures []string) (*Log, error) {
-	if strings.TrimSpace(tool.Name) == "" {
+func Build(meta Tool, findings []Finding, failures []string) (*Log, error) {
+	if strings.TrimSpace(meta.Name) == "" {
 		return nil, fmt.Errorf("tool name is required")
 	}
-	root, err := url.Parse(tool.RootURI)
+	root, err := url.Parse(meta.RootURI)
 	if err != nil || root.Scheme != "file" || !strings.HasPrefix(root.Path, "/") || !strings.HasSuffix(root.Path, "/") || root.RawQuery != "" || root.Fragment != "" || root.User != nil {
 		return nil, fmt.Errorf("root must be an absolute file URI ending in /")
 	}
 	items := slices.Clone(findings)
 	ruleIDs := make(map[string]bool)
 	rules := make(map[string]Rule)
-	for _, rule := range tool.Rules {
+	for _, rule := range meta.Rules {
 		if strings.TrimSpace(rule.ID) == "" {
 			return nil, fmt.Errorf("rule ID is required")
 		}
@@ -108,20 +108,21 @@ func Build(tool Tool, findings []Finding, failures []string) (*Log, error) {
 		right, _ := json.Marshal(b)
 		return bytes.Compare(left, right)
 	})
-	run := Run{
-		OriginalURIBaseIDs: map[string]ArtifactLocation{"%SRCROOT%": {URI: tool.RootURI}},
+	rn := run{
+		OriginalURIBaseIDs: map[string]artifactLocation{"%SRCROOT%": {URI: meta.RootURI}},
 		ColumnKind:         "utf16CodeUnits",
 		NewlineSequences:   []string{"\r\n", "\r", "\n"},
-		Results:            []Result{},
-		Tool: RunTool{Driver: ToolComponent{
-			Name: tool.Name, Version: tool.Version, InformationURI: tool.InformationURI,
+		Results:            []result{},
+		Tool: tool{Driver: toolComponent{
+			Name: meta.Name, Version: meta.Version, InformationURI: meta.InformationURI,
+			Rules: []reportingDescriptor{},
 		}},
 	}
-	invocation := Invocation{ExecutionSuccessful: len(failures) == 0}
+	inv := invocation{ExecutionSuccessful: len(failures) == 0}
 	for _, failure := range slices.Sorted(slices.Values(failures)) {
-		invocation.ToolExecutionNotifications = append(invocation.ToolExecutionNotifications, Notification{Level: "error", Message: Message{Text: failure}})
+		inv.ToolExecutionNotifications = append(inv.ToolExecutionNotifications, notification{Level: "error", Message: message{Text: failure}})
 	}
-	run.Invocations = []Invocation{invocation}
+	rn.Invocations = []invocation{inv}
 	ids := make([]string, 0, len(ruleIDs))
 	for id := range ruleIDs {
 		ids = append(ids, id)
@@ -131,22 +132,22 @@ func Build(tool Tool, findings []Finding, failures []string) (*Log, error) {
 	for i, id := range ids {
 		ruleIndex[id] = i
 		metadata := rules[id]
-		r := ReportingDescriptor{ID: id, Name: metadata.Name, HelpURI: metadata.HelpURI}
+		r := reportingDescriptor{ID: id, Name: metadata.Name, HelpURI: metadata.HelpURI}
 		if metadata.Description != "" {
-			r.ShortDescription = &MultiformatMessageString{Text: metadata.Description}
+			r.ShortDescription = &multiformatMessageString{Text: metadata.Description}
 		}
 		if metadata.Help != "" {
-			r.Help = &MultiformatMessageString{Text: metadata.Help}
+			r.Help = &multiformatMessageString{Text: metadata.Help}
 		}
-		run.Tool.Driver.Rules = append(run.Tool.Driver.Rules, r)
+		rn.Tool.Driver.Rules = append(rn.Tool.Driver.Rules, r)
 	}
 	for _, f := range items {
 		uri := (&url.URL{Path: f.Path}).EscapedPath()
 		index := ruleIndex[f.RuleID]
-		result := Result{
+		res := result{
 			Level:     f.Level,
-			Locations: []Location{{PhysicalLocation: PhysicalLocation{ArtifactLocation: ArtifactLocation{URI: uri, URIBaseID: "%SRCROOT%"}, Region: sourceRegion(Region{f.Line, f.Column, f.EndLine, f.EndColumn})}}},
-			Message:   Message{Text: f.Message},
+			Locations: []location{{PhysicalLocation: physicalLocation{ArtifactLocation: artifactLocation{URI: uri, URIBaseID: "%SRCROOT%"}, Region: sourceRegion(Region{f.Line, f.Column, f.EndLine, f.EndColumn})}}},
+			Message:   message{Text: f.Message},
 			RuleID:    f.RuleID,
 			RuleIndex: &index,
 		}
@@ -157,15 +158,15 @@ func Build(tool Tool, findings []Finding, failures []string) (*Log, error) {
 			}
 			id := i + 1
 			loc.ID = &id
-			loc.Message = &Message{Text: related.Message}
-			result.RelatedLocations = append(result.RelatedLocations, loc)
+			loc.Message = &message{Text: related.Message}
+			res.RelatedLocations = append(res.RelatedLocations, loc)
 		}
-		for _, fix := range f.Fixes {
-			if len(fix.Edits) == 0 {
+		for _, fx := range f.Fixes {
+			if len(fx.Edits) == 0 {
 				return nil, fmt.Errorf("fix must contain edits")
 			}
-			changes := map[string]*ArtifactChange{}
-			for _, edit := range fix.Edits {
+			changes := map[string]*artifactChange{}
+			for _, edit := range fx.Edits {
 				if !utf8.ValidString(edit.Text) {
 					return nil, fmt.Errorf("replacement text must be valid UTF-8")
 				}
@@ -178,11 +179,11 @@ func Build(tool Tool, findings []Finding, failures []string) (*Log, error) {
 				}
 				key := loc.PhysicalLocation.ArtifactLocation.URI
 				if changes[key] == nil {
-					changes[key] = &ArtifactChange{ArtifactLocation: loc.PhysicalLocation.ArtifactLocation}
+					changes[key] = &artifactChange{ArtifactLocation: loc.PhysicalLocation.ArtifactLocation}
 				}
-				changes[key].Replacements = append(changes[key].Replacements, Replacement{DeletedRegion: *loc.PhysicalLocation.Region, InsertedContent: &ArtifactContent{Text: edit.Text}})
+				changes[key].Replacements = append(changes[key].Replacements, replacement{DeletedRegion: *loc.PhysicalLocation.Region, InsertedContent: &artifactContent{Text: edit.Text}})
 			}
-			value := ResultFix{Description: Message{Text: fix.Description}, ArtifactChanges: []ArtifactChange{}}
+			value := fix{Description: message{Text: fx.Description}, ArtifactChanges: []artifactChange{}}
 			keys := make([]string, 0, len(changes))
 			for key := range changes {
 				keys = append(keys, key)
@@ -190,16 +191,16 @@ func Build(tool Tool, findings []Finding, failures []string) (*Log, error) {
 			slices.Sort(keys)
 			for _, key := range keys {
 				replacements := changes[key].Replacements
-				slices.SortStableFunc(replacements, func(a, b Replacement) int {
+				slices.SortStableFunc(replacements, func(a, b replacement) int {
 					return cmp.Or(cmp.Compare(a.DeletedRegion.StartLine, b.DeletedRegion.StartLine), cmp.Compare(a.DeletedRegion.StartColumn, b.DeletedRegion.StartColumn), cmp.Compare(a.DeletedRegion.EndLine, b.DeletedRegion.EndLine), cmp.Compare(a.DeletedRegion.EndColumn, b.DeletedRegion.EndColumn))
 				})
-				merged := make([]Replacement, 0, len(replacements))
+				merged := make([]replacement, 0, len(replacements))
 				for _, current := range replacements {
 					if len(merged) > 0 {
 						previous := merged[len(merged)-1]
 						a, b := previous.DeletedRegion, current.DeletedRegion
 						if a.StartLine == b.StartLine && a.StartColumn == b.StartColumn && a.EndLine == a.StartLine && a.EndColumn == a.StartColumn {
-							current.InsertedContent = &ArtifactContent{Text: previous.InsertedContent.Text + current.InsertedContent.Text}
+							current.InsertedContent = &artifactContent{Text: previous.InsertedContent.Text + current.InsertedContent.Text}
 							merged[len(merged)-1] = current
 							continue
 						}
@@ -212,31 +213,31 @@ func Build(tool Tool, findings []Finding, failures []string) (*Log, error) {
 				changes[key].Replacements = merged
 				value.ArtifactChanges = append(value.ArtifactChanges, *changes[key])
 			}
-			result.Fixes = append(result.Fixes, value)
+			res.Fixes = append(res.Fixes, value)
 		}
 		if len(f.Properties) > 0 {
-			result.Properties = maps.Clone(f.Properties)
+			res.Properties = maps.Clone(f.Properties)
 		}
-		run.Results = append(run.Results, result)
+		rn.Results = append(rn.Results, res)
 	}
-	return &Log{Schema: SchemaURI, Version: Version, Runs: []Run{run}}, nil
+	return &Log{doc: sarifLog{Schema: schemaURI, Version: sarifVersion, Runs: []run{rn}}}, nil
 }
 
-func sourceRegion(r Region) *SourceRegion {
-	return &SourceRegion{StartLine: r.Line, StartColumn: r.Column, EndLine: r.EndLine, EndColumn: r.EndColumn}
+func sourceRegion(r Region) *region {
+	return &region{StartLine: r.Line, StartColumn: r.Column, EndLine: r.EndLine, EndColumn: r.EndColumn}
 }
 
-func makeLocation(file string, r Region) (Location, error) {
+func makeLocation(file string, r Region) (location, error) {
 	file = strings.ReplaceAll(file, "\\", "/")
 	file = path.Clean(file)
 	if file == "." || file == ".." || strings.HasPrefix(file, "../") || strings.HasPrefix(file, "/") || strings.Contains(file, ":") || strings.ContainsRune(file, 0) || !utf8.ValidString(file) {
-		return Location{}, fmt.Errorf("path must be repository-relative: %q", file)
+		return location{}, fmt.Errorf("path must be repository-relative: %q", file)
 	}
 	if r.Line < 1 || r.Column < 0 || r.EndLine < 0 || r.EndColumn < 0 || (r.EndLine > 0 && r.EndLine < r.Line) || (r.EndColumn > 0 && (r.Column == 0 || r.EndLine == 0)) || (r.EndLine == r.Line && r.EndColumn > 0 && r.EndColumn < r.Column) {
-		return Location{}, fmt.Errorf("invalid source region")
+		return location{}, fmt.Errorf("invalid source region")
 	}
 	uri := (&url.URL{Path: file}).EscapedPath()
-	return Location{PhysicalLocation: PhysicalLocation{ArtifactLocation: ArtifactLocation{URI: uri, URIBaseID: "%SRCROOT%"}, Region: sourceRegion(r)}}, nil
+	return location{PhysicalLocation: physicalLocation{ArtifactLocation: artifactLocation{URI: uri, URIBaseID: "%SRCROOT%"}, Region: sourceRegion(r)}}, nil
 }
 
 // Write propagates output failures. Schema validation is explicit, in the
@@ -249,7 +250,7 @@ func Write(w io.Writer, log *Log) error {
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 	enc.SetEscapeHTML(false)
-	return enc.Encode(log)
+	return enc.Encode(log.doc)
 }
 
 // Position converts a byte offset to one-based SARIF UTF-16 coordinates.

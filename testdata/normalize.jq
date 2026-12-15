@@ -12,7 +12,7 @@ def default($k; $v):
   or ($k == "isComprehensive" and $v == false)
   or ($k == "contents" and $v == ["localizedData", "nonLocalizedData"])
   or ($k == "properties" and $v == {})
-  or ($k != "results" and $v == []);
+  or ($k != "results" and $k != "rules" and $v == []);
 def norm:
   if type == "object" then
     with_entries(select(default(.key; .value) | not)

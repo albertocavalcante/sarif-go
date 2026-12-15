@@ -34,7 +34,7 @@ func TestReportContract(t *testing.T) {
 	if err := validate.Log(out.Bytes()); err != nil {
 		t.Fatal(err)
 	}
-	var parsed Log
+	var parsed sarifLog
 	if err := json.Unmarshal(out.Bytes(), &parsed); err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestEmptyAndIncompleteRuns(t *testing.T) {
 		if !strings.Contains(buf.String(), `"results": []`) {
 			t.Fatalf("empty scan must serialize an array: %s", buf.Bytes())
 		}
-		if r.Runs[0].Invocations[0].ExecutionSuccessful != (len(failures) == 0) {
+		if r.doc.Runs[0].Invocations[0].ExecutionSuccessful != (len(failures) == 0) {
 			t.Fatal("failure reported as success")
 		}
 	}
@@ -161,5 +161,32 @@ func TestWriteFailure(t *testing.T) {
 func TestWriteNilLog(t *testing.T) {
 	if err := Write(&bytes.Buffer{}, nil); err == nil {
 		t.Fatal("accepted nil log")
+	}
+}
+
+func TestLogMarshalJSON(t *testing.T) {
+	r, err := Build(Tool{Name: "lint", RootURI: "file:///checkout/"}, []Finding{{RuleID: "r", Path: "a", Message: "a < b", Level: "note", Line: 1}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var indented bytes.Buffer
+	if err := Write(&indented, r); err != nil {
+		t.Fatal(err)
+	}
+	// json.Marshal always escapes HTML in a Marshaler's output; the documents
+	// must still be semantically equal.
+	var viaMarshal, viaWrite any
+	if err := json.Unmarshal(b, &viaMarshal); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(indented.Bytes(), &viaWrite); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(viaMarshal, viaWrite) {
+		t.Fatalf("Marshal and Write disagree: %s", b)
 	}
 }

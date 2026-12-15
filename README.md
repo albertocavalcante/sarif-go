@@ -1,7 +1,7 @@
 # sarif-go
 
 A small SARIF 2.1.0 producer for linters and analyzers. It has its own compact
-model of the SARIF subset it emits (`sarif.Log` and related types), needs only the
+model of the SARIF subset it emits, needs only the
 standard library, and keeps analyzer execution and
 filesystem IO outside the core. Programs that only produce SARIF do not link a
 JSON Schema validator or `net/http`.
@@ -9,12 +9,19 @@ JSON Schema validator or `net/http`.
 ```go
 root, err := sarif.RootURI(checkoutRoot) // absolute native checkout path
 if err != nil { return err }
-log, err := sarif.Build(sarif.Tool{Name: "my-linter", RootURI: root},
+report, err := sarif.Build(sarif.Tool{Name: "my-linter", RootURI: root},
     []sarif.Finding{{RuleID: "unused", Path: "src/main.go", Line: 2,
         Level: "warning", Message: "Unused declaration"}}, nil)
 if err != nil { return err }
-return sarif.Write(output, log)
+return sarif.Write(output, report)
 ```
+
+`Build` returns an opaque `*sarif.Log`. The SARIF model behind it is
+deliberately unexported: callers only build, write and validate, so the model
+can change without breaking them, and exporting types later is additive while
+hiding them later would be another breaking release. If callers later need to
+add SARIF properties such as `partialFingerprints`, the path is a subpackage
+with the standard SARIF type names.
 
 Import `github.com/albertocavalcante/sarif-go` (package `sarif`). Core features:
 
@@ -46,13 +53,14 @@ Report identity uses each analyzer's stable rule IDs; no fingerprint is invented
 v0.2 changes the output and the API relative to v0.1:
 
 - `Build` returns `*sarif.Log` and `Write` takes `*sarif.Log`; the type is no
-  longer `go-sarif`'s `Report`, and `Report.Validate()` is replaced by
-  `validate.Log`.
+  longer `go-sarif`'s `Report` and its fields are not accessible.
+  `Report.Validate()` is replaced by `validate.Log`.
+- `Write(w, nil)` returns an error; v0.1.0 wrote `null`.
 - Properties equal to a SARIF 2.1.0 default are omitted (`index`, `byteOffset`,
   `charOffset`, `id` and `rank` of `-1`, `kind: "fail"`, `language: "en-US"`,
   `isComprehensive: false`, default `contents`, and empty arrays). Required
   properties, including `executionSuccessful: false`, `ruleIndex: 0` and an
-  empty `results` array, are still written. The documents are semantically
+  empty `results` array and `tool.driver.rules`, are still written. The documents are semantically
   equal; `testdata/README.md` describes the evidence.
 - Text is written without HTML escaping (`<` rather than `\u003c`).
 

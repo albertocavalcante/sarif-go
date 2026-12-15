@@ -22,7 +22,8 @@
       "results": [],
       "tool": {
         "driver": {
-          "name": "lint"
+          "name": "lint",
+          "rules": []
         }
       }
     }
