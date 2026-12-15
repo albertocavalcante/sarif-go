@@ -3,6 +3,8 @@ package sarif
 import (
 	"bytes"
 	"testing"
+
+	"github.com/albertocavalcante/sarif-go/validate"
 )
 
 func TestSourceCoordinates(t *testing.T) {
@@ -51,11 +53,11 @@ func TestMetadataAndFixes(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := r.Validate(); err != nil {
-			t.Fatal(err)
-		}
 		var out bytes.Buffer
 		if err := Write(&out, r); err != nil {
+			t.Fatal(err)
+		}
+		if err := validate.Log(out.Bytes()); err != nil {
 			t.Fatal(err)
 		}
 		if !bytes.Contains(out.Bytes(), []byte(`"required_version": "3.20"`)) {

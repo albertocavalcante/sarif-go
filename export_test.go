@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	sarif "github.com/owenrumney/go-sarif/v3/pkg/report/v210/sarif"
+	"github.com/albertocavalcante/sarif-go/validate"
 )
 
 func TestReportContract(t *testing.T) {
@@ -30,31 +30,31 @@ func TestReportContract(t *testing.T) {
 	if err := Write(&out, report); err != nil {
 		t.Fatal(err)
 	}
-	// Validate the serialized output without repairing null or missing arrays.
-	parsed, err := sarif.FromBytes(out.Bytes(), sarif.WithStrictValidation())
-	if err != nil {
+	// Validate the serialized output against the official schema.
+	if err := validate.Log(out.Bytes()); err != nil {
 		t.Fatal(err)
 	}
-	if err := parsed.Validate(); err != nil {
+	var parsed sarifLog
+	if err := json.Unmarshal(out.Bytes(), &parsed); err != nil {
 		t.Fatal(err)
 	}
 	run := parsed.Runs[0]
-	if *run.ColumnKind != "utf16CodeUnits" {
+	if run.ColumnKind != "utf16CodeUnits" {
 		t.Fatal("column encoding absent")
 	}
-	if *run.Tool.Driver.Rules[0].ID != "a" || *run.Tool.Driver.Rules[1].ID != "z" {
+	if run.Tool.Driver.Rules[0].ID != "a" || run.Tool.Driver.Rules[1].ID != "z" {
 		t.Fatal("rules not sorted")
 	}
 	for _, r := range run.Results {
-		if *r.RuleID != *run.Tool.Driver.Rules[r.RuleIndex].ID {
+		if r.RuleIndex == nil || r.RuleID != run.Tool.Driver.Rules[*r.RuleIndex].ID {
 			t.Fatal("invalid rule index")
 		}
 	}
 	location := run.Results[1].Locations[0].PhysicalLocation.ArtifactLocation
-	if *location.URI != "src/space%20%23%25.star" {
-		t.Fatalf("URI: %s", *location.URI)
+	if location.URI != "src/space%20%23%25.star" {
+		t.Fatalf("URI: %s", location.URI)
 	}
-	if *location.URIBaseID != "%SRCROOT%" {
+	if location.URIBaseID != "%SRCROOT%" {
 		t.Fatal("missing URI base")
 	}
 	slices.Reverse(input)
@@ -77,14 +77,17 @@ func TestEmptyAndIncompleteRuns(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := r.Validate(); err != nil {
+		var buf bytes.Buffer
+		if err := Write(&buf, r); err != nil {
 			t.Fatal(err)
 		}
-		b, _ := json.Marshal(r)
-		if !strings.Contains(string(b), `"results":[]`) {
-			t.Fatalf("empty scan must serialize an array: %s", b)
+		if err := validate.Log(buf.Bytes()); err != nil {
+			t.Fatal(err)
 		}
-		if *r.Runs[0].Invocations[0].ExecutionSuccessful != (len(failures) == 0) {
+		if !strings.Contains(buf.String(), `"results": []`) {
+			t.Fatalf("empty scan must serialize an array: %s", buf.Bytes())
+		}
+		if r.doc.Runs[0].Invocations[0].ExecutionSuccessful != (len(failures) == 0) {
 			t.Fatal("failure reported as success")
 		}
 	}
@@ -152,5 +155,38 @@ func TestWriteFailure(t *testing.T) {
 	r, _ := Build(Tool{Name: "lint", RootURI: "file:///checkout/"}, nil, nil)
 	if err := Write(brokenWriter{}, r); err == nil {
 		t.Fatal("discarded writer failure")
+	}
+}
+
+func TestWriteNilLog(t *testing.T) {
+	if err := Write(&bytes.Buffer{}, nil); err == nil {
+		t.Fatal("accepted nil log")
+	}
+}
+
+func TestLogMarshalJSON(t *testing.T) {
+	r, err := Build(Tool{Name: "lint", RootURI: "file:///checkout/"}, []Finding{{RuleID: "r", Path: "a", Message: "a < b", Level: "note", Line: 1}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.Marshal(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var indented bytes.Buffer
+	if err := Write(&indented, r); err != nil {
+		t.Fatal(err)
+	}
+	// json.Marshal always escapes HTML in a Marshaler's output; the documents
+	// must still be semantically equal.
+	var viaMarshal, viaWrite any
+	if err := json.Unmarshal(b, &viaMarshal); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(indented.Bytes(), &viaWrite); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(viaMarshal, viaWrite) {
+		t.Fatalf("Marshal and Write disagree: %s", b)
 	}
 }

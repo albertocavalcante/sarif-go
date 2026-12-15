@@ -1,0 +1,83 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "originalUriBaseIds": {
+        "%SRCROOT%": {
+          "uri": "file:///checkout/"
+        }
+      },
+      "columnKind": "utf16CodeUnits",
+      "invocations": [
+        {
+          "executionSuccessful": false,
+          "toolExecutionNotifications": [
+            {
+              "level": "error",
+              "message": {
+                "text": "load failed: ünï"
+              }
+            }
+          ]
+        }
+      ],
+      "newlineSequences": [
+        "\r\n",
+        "\r",
+        "\n"
+      ],
+      "results": [],
+      "tool": {
+        "driver": {
+          "informationUri": "https://example.com/linter?a=1&b=2",
+          "name": "full-linter",
+          "rules": [
+            {
+              "help": {
+                "text": "Long help for alpha"
+              },
+              "helpUri": "https://example.com/rules/alpha",
+              "id": "r.alpha",
+              "name": "Alpha",
+              "shortDescription": {
+                "text": "Short alpha"
+              }
+            },
+            {
+              "help": {
+                "text": "Help beta"
+              },
+              "helpUri": "https://example.com/rules/beta",
+              "id": "r.beta",
+              "name": "Beta",
+              "shortDescription": {
+                "text": "Short beta"
+              }
+            },
+            {
+              "helpUri": "https://example.com/h",
+              "id": "r.helpuri"
+            },
+            {
+              "id": "r.nameonly",
+              "name": "NameOnly"
+            },
+            {
+              "help": {
+                "text": "x"
+              },
+              "helpUri": "https://example.com/u",
+              "id": "r.unused",
+              "name": "Unused",
+              "shortDescription": {
+                "text": "Never fires"
+              }
+            }
+          ],
+          "version": "1.2.3"
+        }
+      }
+    }
+  ]
+}
