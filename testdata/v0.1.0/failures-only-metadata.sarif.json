@@ -1,0 +1,119 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "originalUriBaseIds": {
+        "%SRCROOT%": {
+          "index": -1,
+          "uri": "file:///checkout/"
+        }
+      },
+      "addresses": [],
+      "columnKind": "utf16CodeUnits",
+      "graphs": [],
+      "invocations": [
+        {
+          "executionSuccessful": false,
+          "notificationConfigurationOverrides": [],
+          "ruleConfigurationOverrides": [],
+          "toolConfigurationNotifications": [],
+          "toolExecutionNotifications": [
+            {
+              "level": "error",
+              "locations": [],
+              "message": {
+                "arguments": [],
+                "text": "load failed: ünï"
+              }
+            }
+          ]
+        }
+      ],
+      "language": "en-US",
+      "logicalLocations": [],
+      "newlineSequences": [
+        "\r\n",
+        "\r",
+        "\n"
+      ],
+      "policies": [],
+      "redactionTokens": [],
+      "results": [],
+      "runAggregates": [],
+      "taxonomies": [],
+      "threadFlowLocations": [],
+      "tool": {
+        "driver": {
+          "contents": [
+            "localizedData",
+            "nonLocalizedData"
+          ],
+          "informationUri": "https://example.com/linter?a=1\u0026b=2",
+          "isComprehensive": false,
+          "language": "en-US",
+          "locations": [],
+          "name": "full-linter",
+          "notifications": [],
+          "rules": [
+            {
+              "help": {
+                "text": "Long help for alpha"
+              },
+              "helpUri": "https://example.com/rules/alpha",
+              "id": "r.alpha",
+              "name": "Alpha",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Short alpha"
+              }
+            },
+            {
+              "help": {
+                "text": "Help beta"
+              },
+              "helpUri": "https://example.com/rules/beta",
+              "id": "r.beta",
+              "name": "Beta",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Short beta"
+              }
+            },
+            {
+              "helpUri": "https://example.com/h",
+              "id": "r.helpuri",
+              "relationships": []
+            },
+            {
+              "id": "r.nameonly",
+              "name": "NameOnly",
+              "relationships": []
+            },
+            {
+              "help": {
+                "text": "x"
+              },
+              "helpUri": "https://example.com/u",
+              "id": "r.unused",
+              "name": "Unused",
+              "relationships": [],
+              "shortDescription": {
+                "text": "Never fires"
+              }
+            }
+          ],
+          "supportedTaxonomies": [],
+          "taxa": [],
+          "version": "1.2.3"
+        },
+        "extensions": []
+      },
+      "translations": [],
+      "versionControlProvenance": [],
+      "webRequests": [],
+      "webResponses": []
+    }
+  ],
+  "properties": {}
+}

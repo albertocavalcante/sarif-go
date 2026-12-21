@@ -1,0 +1,164 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/main/sarif-2.1/schema/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "originalUriBaseIds": {
+        "%SRCROOT%": {
+          "index": -1,
+          "uri": "file:///checkout/"
+        }
+      },
+      "addresses": [],
+      "columnKind": "utf16CodeUnits",
+      "graphs": [],
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "notificationConfigurationOverrides": [],
+          "ruleConfigurationOverrides": [],
+          "toolConfigurationNotifications": [],
+          "toolExecutionNotifications": []
+        }
+      ],
+      "language": "en-US",
+      "logicalLocations": [],
+      "newlineSequences": [
+        "\r\n",
+        "\r",
+        "\n"
+      ],
+      "policies": [],
+      "redactionTokens": [],
+      "results": [
+        {
+          "attachments": [],
+          "codeFlows": [],
+          "fixes": [
+            {
+              "artifactChanges": [
+                {
+                  "artifactLocation": {
+                    "index": -1,
+                    "uri": "a.go",
+                    "uriBaseId": "%SRCROOT%"
+                  },
+                  "replacements": [
+                    {
+                      "deletedRegion": {
+                        "byteOffset": -1,
+                        "charOffset": -1,
+                        "endColumn": 1,
+                        "endLine": 1,
+                        "startColumn": 1,
+                        "startLine": 1
+                      },
+                      "insertedContent": {
+                        "text": "// inserted\n"
+                      }
+                    }
+                  ]
+                }
+              ],
+              "description": {
+                "arguments": [],
+                "text": "insert"
+              }
+            }
+          ],
+          "graphTraversals": [],
+          "graphs": [],
+          "kind": "fail",
+          "level": "warning",
+          "locations": [
+            {
+              "annotations": [],
+              "id": -1,
+              "logicalLocations": [],
+              "physicalLocation": {
+                "artifactLocation": {
+                  "index": -1,
+                  "uri": "a.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "byteOffset": -1,
+                  "charOffset": -1,
+                  "startColumn": 6,
+                  "startLine": 2
+                }
+              },
+              "relationships": []
+            }
+          ],
+          "message": {
+            "arguments": [],
+            "text": "replace"
+          },
+          "rank": -1,
+          "relatedLocations": [
+            {
+              "annotations": [],
+              "id": 1,
+              "logicalLocations": [],
+              "message": {
+                "arguments": [],
+                "text": "context"
+              },
+              "physicalLocation": {
+                "artifactLocation": {
+                  "index": -1,
+                  "uri": "a.go",
+                  "uriBaseId": "%SRCROOT%"
+                },
+                "region": {
+                  "byteOffset": -1,
+                  "charOffset": -1,
+                  "endColumn": 1,
+                  "endLine": 1,
+                  "startColumn": 1,
+                  "startLine": 1
+                }
+              },
+              "relationships": []
+            }
+          ],
+          "ruleId": "rule",
+          "ruleIndex": 0,
+          "stacks": [],
+          "taxa": []
+        }
+      ],
+      "runAggregates": [],
+      "taxonomies": [],
+      "threadFlowLocations": [],
+      "tool": {
+        "driver": {
+          "contents": [
+            "localizedData",
+            "nonLocalizedData"
+          ],
+          "isComprehensive": false,
+          "language": "en-US",
+          "locations": [],
+          "name": "test",
+          "notifications": [],
+          "rules": [
+            {
+              "id": "rule",
+              "relationships": []
+            }
+          ],
+          "supportedTaxonomies": [],
+          "taxa": []
+        },
+        "extensions": []
+      },
+      "translations": [],
+      "versionControlProvenance": [],
+      "webRequests": [],
+      "webResponses": []
+    }
+  ],
+  "properties": {}
+}
