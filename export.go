@@ -56,7 +56,8 @@ type Edit struct {
 }
 
 // Build constructs one run without IO or mutating the caller's findings.
-// Failures are tool execution failures, distinct from source findings.
+// Failures are tool execution failures, distinct from source findings. Use
+// [Log.Notify] for a message that does not make the run a failure.
 func Build(meta Tool, findings []Finding, failures []string) (*Log, error) {
 	if strings.TrimSpace(meta.Name) == "" {
 		return nil, fmt.Errorf("tool name is required")
@@ -221,6 +222,25 @@ func Build(meta Tool, findings []Finding, failures []string) (*Log, error) {
 		rn.Results = append(rn.Results, res)
 	}
 	return &Log{doc: sarifLog{Schema: schemaURI, Version: sarifVersion, Runs: []run{rn}}}, nil
+}
+
+// Notify adds a message about the run itself, after the failures given to Build and in
+// the order of the calls. Level is "none", "note", "warning" or "error". An error marks
+// the run as unsuccessful, as a failure does; the other levels leave it as it is.
+func (l *Log) Notify(level, text string) error {
+	if l == nil || len(l.doc.Runs) == 0 {
+		return errors.New("log was not made by Build")
+	}
+	if level != "error" && level != "warning" && level != "note" && level != "none" {
+		return fmt.Errorf("unsupported notification level %q", level)
+	}
+	if strings.TrimSpace(text) == "" {
+		return errors.New("notification text is required")
+	}
+	inv := &l.doc.Runs[0].Invocations[0]
+	inv.ToolExecutionNotifications = append(inv.ToolExecutionNotifications, notification{Level: level, Message: message{Text: text}})
+	inv.ExecutionSuccessful = inv.ExecutionSuccessful && level != "error"
+	return nil
 }
 
 func sourceRegion(r Region) *region {
