@@ -93,6 +93,63 @@ func TestEmptyAndIncompleteRuns(t *testing.T) {
 	}
 }
 
+func TestNotify(t *testing.T) {
+	const failed = "cannot read source"
+	for _, failures := range [][]string{nil, {failed}} {
+		for _, level := range []string{"none", "note", "warning", "error"} {
+			log, err := Build(Tool{Name: "lint", RootURI: "file:///checkout/"}, nil, failures)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, text := range []string{"second", "first"} {
+				if err := log.Notify(level, text); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var buf bytes.Buffer
+			if err := Write(&buf, log); err != nil {
+				t.Fatal(err)
+			}
+			if err := validate.Log(buf.Bytes()); err != nil {
+				t.Fatal(err)
+			}
+			got := log.doc.Runs[0].Invocations[0]
+			if want := failures == nil && level != "error"; got.ExecutionSuccessful != want {
+				t.Errorf("%s after failures %q: executionSuccessful is %v", level, failures, got.ExecutionSuccessful)
+			}
+			var want []notification
+			if failures != nil {
+				want = append(want, notification{Level: "error", Message: message{Text: failed}})
+			}
+			want = append(want, notification{level, message{"second"}}, notification{level, message{"first"}})
+			if !slices.Equal(got.ToolExecutionNotifications, want) {
+				t.Errorf("%s: got %v, want %v", level, got.ToolExecutionNotifications, want)
+			}
+		}
+	}
+}
+
+func TestNotifyRejectsInvalidInput(t *testing.T) {
+	log, err := Build(Tool{Name: "lint", RootURI: "file:///checkout/"}, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range [][2]string{{"info", "text"}, {"Error", "text"}, {"", "text"}, {"note", " "}} {
+		if err := log.Notify(c[0], c[1]); err == nil {
+			t.Errorf("Notify(%q, %q) succeeded", c[0], c[1])
+		}
+	}
+	if inv := log.doc.Runs[0].Invocations[0]; !inv.ExecutionSuccessful || len(inv.ToolExecutionNotifications) != 0 {
+		t.Errorf("rejected notifications changed the log: %+v", inv)
+	}
+	if err := (&Log{}).Notify("note", "text"); err == nil {
+		t.Error("a log that Build did not make was accepted")
+	}
+	if err := (*Log)(nil).Notify("note", "text"); err == nil {
+		t.Error("a nil log was accepted")
+	}
+}
+
 func TestInvalidFindings(t *testing.T) {
 	base := Finding{RuleID: "rule", Path: "src/main.go", Message: "message", Level: "warning", Line: 1}
 	cases := []struct {

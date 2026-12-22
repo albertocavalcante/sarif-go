@@ -28,6 +28,8 @@ Import `github.com/albertocavalcante/sarif-go` (package `sarif`). Core features:
 - Repository-relative escaped URIs, deterministic results and rule indexes.
 - Rule descriptions and help, related locations, suggested fixes and properties.
 - Explicit execution failures as notifications and unsuccessful invocations.
+- `Log.Notify` for other messages about the run, with a level. Only the level
+  `error` makes the run unsuccessful.
 - Source snapshots indexed by UTF-8 byte offset, exported as UTF-16 columns.
 - A separate `goanalysis` adapter for native `analysis.Diagnostic` values.
 - A separate, opt-in `validate` package that checks serialized output against
