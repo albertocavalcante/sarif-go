@@ -22,6 +22,9 @@ type Tool struct {
 	InformationURI string
 	Rules          []Rule
 	// RootURI is an absolute file URI ending in '/', identifying the checkout.
+	// It is optional: it tells every reader of the report where the checkout was,
+	// often with a user name. Without it, paths stay relative to "%SRCROOT%" and the
+	// reader has to know the directory.
 	RootURI string
 }
 
@@ -63,7 +66,7 @@ func Build(meta Tool, findings []Finding, failures []string) (*Log, error) {
 		return nil, fmt.Errorf("tool name is required")
 	}
 	root, err := url.Parse(meta.RootURI)
-	if err != nil || root.Scheme != "file" || !strings.HasPrefix(root.Path, "/") || !strings.HasSuffix(root.Path, "/") || root.RawQuery != "" || root.Fragment != "" || root.User != nil {
+	if meta.RootURI != "" && (err != nil || root.Scheme != "file" || !strings.HasPrefix(root.Path, "/") || !strings.HasSuffix(root.Path, "/") || root.RawQuery != "" || root.Fragment != "" || root.User != nil) {
 		return nil, fmt.Errorf("root must be an absolute file URI ending in /")
 	}
 	items := slices.Clone(findings)

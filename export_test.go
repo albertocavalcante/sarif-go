@@ -179,10 +179,36 @@ func TestInvalidFindings(t *testing.T) {
 			}
 		})
 	}
-	for _, root := range []string{"", "checkout/", "file:///checkout", "https://example.com/", "file:///checkout/?x=1"} {
+	for _, root := range []string{" ", "checkout/", "file:///checkout", "https://example.com/", "file:///checkout/?x=1"} {
 		if _, err := Build(Tool{Name: "lint", RootURI: root}, nil, nil); err == nil {
 			t.Fatalf("accepted invalid root %q", root)
 		}
+	}
+}
+
+func TestReportWithoutRoot(t *testing.T) {
+	findings := []Finding{{RuleID: "r", Path: "src/a.go", Message: "m", Level: "note", Line: 1}}
+	var out [2]string
+	for i, root := range []string{"file:///home/me/checkout/", ""} {
+		log, err := Build(Tool{Name: "lint", RootURI: root}, findings, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var b bytes.Buffer
+		if err := Write(&b, log); err != nil {
+			t.Fatal(err)
+		}
+		if err := validate.Log(b.Bytes()); err != nil {
+			t.Fatal(err)
+		}
+		out[i] = b.String()
+	}
+	const uri = "\n          \"uri\": \"file:///home/me/checkout/\"\n        "
+	if !strings.Contains(out[0], uri) {
+		t.Fatalf("the root is missing: %s", out[0])
+	}
+	if want := strings.Replace(out[0], uri, "", 1); out[1] != want {
+		t.Errorf("without a root: %s\nwant: %s", out[1], want)
 	}
 }
 

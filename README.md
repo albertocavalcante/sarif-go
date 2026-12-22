@@ -7,14 +7,16 @@ filesystem IO outside the core. Programs that only produce SARIF do not link a
 JSON Schema validator or `net/http`.
 
 ```go
-root, err := sarif.RootURI(checkoutRoot) // absolute native checkout path
-if err != nil { return err }
-report, err := sarif.Build(sarif.Tool{Name: "my-linter", RootURI: root},
+report, err := sarif.Build(sarif.Tool{Name: "my-linter"},
     []sarif.Finding{{RuleID: "unused", Path: "src/main.go", Line: 2,
         Level: "warning", Message: "Unused declaration"}}, nil)
 if err != nil { return err }
 return sarif.Write(output, report)
 ```
+
+The report does not say where the checkout was. Results are relative to its root, and
+SARIF lets a report leave the root out, for example because it holds a user name. For
+readers that need it, set `Tool.RootURI` to the result of `sarif.RootURI(checkoutRoot)`.
 
 `Build` returns an opaque `*sarif.Log`. The SARIF model behind it is
 deliberately unexported: callers only build, write and validate, so the model
