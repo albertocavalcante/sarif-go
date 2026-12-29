@@ -273,3 +273,77 @@ func TestLogMarshalJSON(t *testing.T) {
 		t.Fatalf("Marshal and Write disagree: %s", b)
 	}
 }
+
+func TestPropertyTags(t *testing.T) {
+	tool := Tool{Name: "lint", RootURI: "file:///checkout/"}
+	for _, tc := range []struct {
+		name  string
+		tags  any
+		want  []string
+		valid bool
+	}{
+		{"strings", []string{"security", "perf", "security"}, []string{"perf", "security"}, true},
+		{"interfaces", []any{"security", "perf", "security"}, []string{"perf", "security"}, true},
+		{"empty strings", []string{}, []string{}, true},
+		{"nil strings", []string(nil), []string{}, true},
+		{"empty interfaces", []any{}, []string{}, true},
+		{"nil interfaces", []any(nil), []string{}, true},
+		{"single string", "oops", nil, false},
+		{"non-string entry", []any{"security", 3}, nil, false},
+		{"null entry", []any{"security", nil}, nil, false},
+		{"null value", nil, nil, false},
+		{"object", map[string]any{"tag": "security"}, nil, false},
+		{"invalid UTF-8", []string{"\xff", "\xfe"}, nil, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			before, err := json.Marshal(tc.tags)
+			if err != nil {
+				t.Fatal(err)
+			}
+			f := Finding{
+				RuleID: "r", Path: "a.go", Message: "m", Level: "note", Line: 1,
+				Properties: map[string]any{"tags": tc.tags, "other": map[string]any{"tags": "custom"}},
+			}
+			log, err := Build(tool, []Finding{f}, nil)
+			if !tc.valid {
+				if err == nil || !strings.Contains(err.Error(), "finding 0: properties.tags") {
+					t.Fatalf("Build error = %v, want invalid properties.tags", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			after, err := json.Marshal(f.Properties["tags"])
+			if err != nil || !bytes.Equal(before, after) {
+				t.Fatalf("Build changed caller tags: before %s, after %s (%v)", before, after, err)
+			}
+			var out bytes.Buffer
+			if err := Write(&out, log); err != nil {
+				t.Fatal(err)
+			}
+			if err := validate.Log(out.Bytes()); err != nil {
+				t.Fatal(err)
+			}
+			var parsed sarifLog
+			if err := json.Unmarshal(out.Bytes(), &parsed); err != nil {
+				t.Fatal(err)
+			}
+			props := parsed.Runs[0].Results[0].Properties
+			got, err := json.Marshal(props["tags"])
+			if err != nil {
+				t.Fatal(err)
+			}
+			want, err := json.Marshal(tc.want)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !bytes.Equal(got, want) {
+				t.Errorf("tags = %s, want %s", got, want)
+			}
+			if !reflect.DeepEqual(props["other"], f.Properties["other"]) {
+				t.Errorf("non-reserved property changed: %#v", props["other"])
+			}
+		})
+	}
+}

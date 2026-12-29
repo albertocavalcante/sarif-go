@@ -61,8 +61,8 @@
             "rank": -1,
             "score": 0.5,
             "tags": [
-              "security",
-              "perf"
+              "perf",
+              "security"
             ]
           },
           "ruleId": "p",

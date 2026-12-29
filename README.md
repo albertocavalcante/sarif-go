@@ -51,6 +51,9 @@ output against the schema, pass the bytes to `validate.Log` from
 `github.com/albertocavalcante/sarif-go/validate`; only that package imports a
 JSON Schema library.
 Report identity uses each analyzer's stable rule IDs; no fingerprint is invented.
+The reserved `Finding.Properties["tags"]` must be a slice of strings
+(`[]string` or `[]any` containing strings); `Build` rejects invalid values and
+normalizes the set to sorted distinct tags without changing the caller's data.
 
 ## Compatibility
 

@@ -3,6 +3,7 @@ package sarif
 import (
 	"bytes"
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -27,7 +28,8 @@ func render(t *testing.T, c oracleCase) []byte {
 }
 
 // TestGolden pins Write's exact bytes. The goldens are the v0.1.0 output with
-// SARIF-default properties removed by testdata/normalize.jq.
+// SARIF-default properties removed and reserved tags normalized by
+// testdata/normalize.jq.
 func TestGolden(t *testing.T) {
 	cases := oracleCases()
 	for _, c := range cases {
@@ -100,8 +102,18 @@ func normalize(value any) any {
 			if defaultValue(key, item) {
 				continue
 			}
-			if key == "properties" { // user data, never edited
-				out[key] = item
+			if key == "properties" {
+				// Only the reserved SARIF tag set is canonicalized; other
+				// property data, including nested "tags" keys, stays as is.
+				bag := maps.Clone(item.(map[string]any))
+				if tags, ok := bag["tags"].([]any); ok {
+					sorted := slices.Clone(tags)
+					slices.SortFunc(sorted, func(a, b any) int {
+						return strings.Compare(a.(string), b.(string))
+					})
+					bag["tags"] = slices.Compact(sorted)
+				}
+				out[key] = bag
 				continue
 			}
 			out[key] = normalize(item)

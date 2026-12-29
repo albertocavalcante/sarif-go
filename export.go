@@ -87,6 +87,14 @@ func Build(meta Tool, findings []Finding, failures []string) (*Log, error) {
 		if _, err := json.Marshal(f); err != nil {
 			return nil, fmt.Errorf("finding %d: invalid properties: %w", i, err)
 		}
+		if value, ok := f.Properties["tags"]; ok {
+			tags, err := propertyTags(value)
+			if err != nil {
+				return nil, fmt.Errorf("finding %d: %w", i, err)
+			}
+			f.Properties = maps.Clone(f.Properties)
+			f.Properties["tags"] = tags
+		}
 		if strings.TrimSpace(f.RuleID) == "" || strings.TrimSpace(f.Message) == "" {
 			return nil, fmt.Errorf("finding %d: rule and message are required", i)
 		}
@@ -244,6 +252,35 @@ func (l *Log) Notify(level, text string) error {
 	inv.ToolExecutionNotifications = append(inv.ToolExecutionNotifications, notification{Level: level, Message: message{Text: text}})
 	inv.ExecutionSuccessful = inv.ExecutionSuccessful && level != "error"
 	return nil
+}
+
+// propertyTags normalizes the reserved SARIF property bag key without
+// changing the caller's slice. Nil slices represent an empty tag set.
+func propertyTags(value any) ([]string, error) {
+	var tags []string
+	switch v := value.(type) {
+	case []string:
+		tags = make([]string, len(v))
+		copy(tags, v)
+	case []any:
+		tags = make([]string, len(v))
+		for i, item := range v {
+			tag, ok := item.(string)
+			if !ok {
+				return nil, errors.New("properties.tags must be an array of strings")
+			}
+			tags[i] = tag
+		}
+	default:
+		return nil, errors.New("properties.tags must be an array of strings")
+	}
+	for _, tag := range tags {
+		if !utf8.ValidString(tag) {
+			return nil, errors.New("properties.tags must contain valid UTF-8")
+		}
+	}
+	slices.Sort(tags)
+	return slices.Compact(tags), nil
 }
 
 func sourceRegion(r Region) *region {
