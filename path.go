@@ -87,8 +87,8 @@ func resolveRelativeWithRoot(root, resolvedRoot, file string, evalSymlinks func(
 		target = filepath.Join(root, target)
 	}
 	if evalSymlinks != nil {
-		if dir, derr := evalSymlinks(filepath.Dir(target)); derr == nil {
-			if alt, aerr := RelativePath(resolvedRoot, filepath.Join(dir, filepath.Base(target))); aerr == nil {
+		if resolvedTarget, ok := resolveExistingAncestor(target, evalSymlinks); ok {
+			if alt, aerr := RelativePath(resolvedRoot, resolvedTarget); aerr == nil {
 				return alt, nil
 			}
 		}
@@ -99,4 +99,28 @@ func resolveRelativeWithRoot(root, resolvedRoot, file string, evalSymlinks func(
 		}
 	}
 	return "", lexicalErr
+}
+
+// resolveExistingAncestor resolves symlinks on the nearest existing ancestor
+// directory of target, preserving target's base name and any missing trailing
+// directory segments.
+func resolveExistingAncestor(target string, evalSymlinks func(string) (string, error)) (string, bool) {
+	dir := filepath.Dir(target)
+	tail := []string{filepath.Base(target)}
+	for {
+		if resolved, err := evalSymlinks(dir); err == nil {
+			parts := make([]string, 0, 1+len(tail))
+			parts = append(parts, resolved)
+			for i := len(tail) - 1; i >= 0; i-- {
+				parts = append(parts, tail[i])
+			}
+			return filepath.Join(parts...), true
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return "", false
+		}
+		tail = append(tail, filepath.Base(dir))
+		dir = parent
+	}
 }

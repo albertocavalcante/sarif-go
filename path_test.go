@@ -118,10 +118,16 @@ func TestResolveRelativePath(t *testing.T) {
 	if err != nil || got != "sub/linked.star" {
 		t.Fatalf("symlinked file in checkout = %q, %v; want sub/linked.star", got, err)
 	}
-	// Nonexistent directory under resolved root still resolves via resolvedRoot.
-	got, err = ResolveRelativePath(linkRoot, filepath.Join(realDir, "missing", "d.star"), filepath.EvalSymlinks)
-	if err != nil || got != "missing/d.star" {
-		t.Fatalf("missing subdir under resolved root = %q, %v; want missing/d.star", got, err)
+	// Nonexistent directory under resolved root still resolves via nearest
+	// existing ancestor, even when the parent prefix itself goes through a
+	// symlink (like macOS /var -> /private/var).
+	aliasDir := filepath.Join(dir, "alias")
+	if err := os.Symlink(dir, aliasDir); err != nil {
+		t.Skipf("cannot create symlink: %v", err)
+	}
+	got, err = ResolveRelativePath(linkRoot, filepath.Join(aliasDir, "real", "missing", "nested", "d.star"), filepath.EvalSymlinks)
+	if err != nil || got != "missing/nested/d.star" {
+		t.Fatalf("missing subdir under symlinked ancestor = %q, %v; want missing/nested/d.star", got, err)
 	}
 	// File outside root is rejected.
 	if _, err := ResolveRelativePath(linkRoot, filepath.Join(outsideDir, "c.star"), filepath.EvalSymlinks); err == nil {
