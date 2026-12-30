@@ -33,6 +33,13 @@ Import `github.com/albertocavalcante/sarif-go` (package `sarif`). Core features:
 - `Log.Notify` for other messages about the run, with a level. Only the level
   `error` makes the run unsuccessful.
 - Source snapshots indexed by UTF-8 byte offset, exported as UTF-16 columns.
+- `LineModel` (`UniversalLines`, `LFLines`), `LineStarts`, and `LineIndex` for
+  mapping LF-only or universal-newline tool coordinates onto SARIF universal
+  lines and UTF-16 columns, with line-only fallback for non-UTF-8 snapshots.
+- `UnrepresentablePath`, `ValidateArtifactURI`, and symlink-aware
+  `ResolveRelativePath` (with caller-supplied `evalSymlinks`).
+- `Exporter` for linear-time per-finding graceful degradation of regions,
+  suggested fixes, and unrepresentable findings into notifications.
 - A separate `goanalysis` adapter for native `analysis.Diagnostic` values.
 - A separate, opt-in `validate` package that checks serialized output against
   the official SARIF 2.1.0 schema.
